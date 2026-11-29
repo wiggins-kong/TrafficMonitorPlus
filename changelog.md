@@ -4,6 +4,36 @@
 
 ---
 
+## V1.86.5
+
+发布日期：2026-11-29
+
+### 变更
+
+- **内置 LibreHardwareMonitor 由 0.9.4 升级到 0.9.6（net472 版）**，硬件监控的内核访问层由 WinRing0 换成 PawnIO：
+  - 不再释放 `TrafficMonitor.sys`，也不再注册 `R0TrafficMonitor` 服务——0.9.4 在部分机器上被安全软件拦截、被怀疑是蓝屏元凶的就是它。
+  - 随包补齐 0.9.6 的托管依赖：`DiskInfoToolkit` 1.1.2、`BlackSharp.Core` 1.0.7、`RAMSPDToolkit-NDD` 1.4.2、`HidSharp` 2.6.4、`System.Memory` 4.0.5、`System.Buffers` 4.0.5、`System.Numerics.Vectors` 4.1.6、`System.Runtime.CompilerServices.Unsafe` 6.0.3。缺任何一个都会在启用对应硬件时抛 `FileNotFoundException`（V1.86.1 修的就是这类崩溃）。
+  - 打包脚本改为按 `Bin\x64\Release\*.dll` 整体收集完整版的硬件监控 DLL，以后依赖变化不会漏带。
+  - 本机实测：Intel 核显温度以前读不到，0.9.6 能读到（59℃）；硬盘/SSD 温度读数可能与 0.9.4 不同（同一块 J.ZAO SSD：47℃ → 64.7℃），属库实现变化。
+- **新增 PawnIO 驱动检测与一键安装**：完整版发行包内置官方 `PawnIO_setup.exe` 2.2.0，并附带 `LICENSE_PAWNIO`（GPL-2.0 全文）与 `PAWNIO_NOTICE.txt`（版本、哈希、源码地址）。
+  - 启用 CPU 或主板监控且驱动未安装、或版本低于 2.0.0 时，启动或应用设置后弹一次确认框（每个进程只弹一次，没有“不再提示”选项），选“是”直接运行 `PawnIO_setup.exe -install`。
+  - 按安装器退出码提示：0 = 已安装、请重启 TrafficMonitor；3010 = 需要重启电脑；其他 = 显示退出码并引导到 pawnio.eu 手动安装。程序目录里找不到安装器时同样引导手动安装，不报错、不崩溃。
+  - 检测读注册表 `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO` 的 `DisplayVersion`（64 位视图为主、32 位视图兜底），全在原生代码里完成，没有改 C++/CLI 桥接层接口。
+  - 安装器不签进 git：打包脚本优先使用 `Bin\tools\PawnIO_setup.exe`，缺失或校验失败时按固定 URL 下载并校验大小与 SHA256；下载失败会打印警告后继续打包。仅完整版包含这些文件，Lite 版不带。
+
+### 已知限制
+
+- PawnIO 安装器只随完整版提供；如果只拷贝了 `TrafficMonitor.exe` 而没有 `PawnIO_setup.exe`，程序会提示到 pawnio.eu 手动安装。安装器是内核驱动，部分杀软/反作弊可能拦截或误报；`-install` 在个别机器上可能需要重启电脑（退出码 3010）；卸载 TrafficMonitorPlus 不会卸载 PawnIO 驱动，需要用户自行在“应用和功能”里卸载。没装驱动时程序不会崩溃，但 CPU 温度、主板、内存等项目会显示 `--`（显卡温度与占用、CPU 占用/频率、网速不受影响；硬盘温度走 Windows 磁盘接口，一般也不受影响）。
+
+### 验证
+
+- Visual Studio 2022 x64 Release 完整版与 Lite 版编译通过（0 错误）；`Bin\x64\Release` 中 10 个硬件监控 DLL 齐全。
+- lhm_probe（管理员）实测：`SetCpuEnable` / `SetGpuEnable` / `SetHddEnable` / `SetMainboardEnable` 全部返回 true，无缺 DLL 报错；读到 35 个 CPU 温度传感器、2 块 SSD 温度、GPU 温度与占用。
+- PawnIO 检测与安装流程：本机读到 `DisplayVersion = 2.2.0.0` 且不弹窗；用桩安装器实测 0 / 3010 / 5 与非零退出码提示、缺安装器提示；打包脚本的四条来源路径与两个 zip 的内容均已确认（详见 AGENTS.md 4.5）。
+- 未验证：未安装 PawnIO 的真实机器（本机驱动在运行中无法停止/卸载）；官方 `-install` 的静默安装行为与真实退出码；杀软/反作弊反应。
+
+---
+
 ## V1.86.4
 
 发布日期：2026-10-09
