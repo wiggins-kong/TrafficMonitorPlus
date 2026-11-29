@@ -22,6 +22,7 @@
 #include "StrTable.h"
 #include "PluginUpdateHelper.h"
 #include "PluginInterface.h"
+#include <atomic>
 
 // CTrafficMonitorApp:
 // 有关此类的实现，请参阅 TrafficMonitor.cpp
@@ -156,6 +157,8 @@ public:
     bool SafeSetHardwareEnable(HardwareItem item_type, bool enable);
     //析构硬件监控对象，并用SEH保护，避免在硬件监控库中关闭硬件时导致程序崩溃
     void SafeDestroyMonitor();
+    //检测 PawnIO 驱动，缺失或过旧时提示一键安装（本进程只提示一次）
+    void CheckPawnIo();
 
     //void UpdateTaskbarWndMenu();      //更新任务栏窗口右键菜单
     bool IsForceShowNotifyIcon();       //是否需要强制显示通知区图标
@@ -184,6 +187,7 @@ private:
     int m_dpi{ 96 };
 
     bool m_checking_update{ false };        //是否正在检查更新
+    std::atomic<bool> m_pawnio_prompt_shown{ false };   //是否已经提示过安装 PawnIO
 
     std::map<UINT, HICON> m_menu_icons;      //菜单图标资源。key是图标资源的ID，vlaue是图标的句柄
 

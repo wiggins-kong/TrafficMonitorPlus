@@ -14,6 +14,7 @@
 #include "WindowsSettingHelper.h"
 #include "SkinManager.h"
 #include "SettingsHelper.h"
+#include "PawnIoHelper.h"
 #ifndef DISABLE_WINDOWS_WEB_EXPERIENCE_DETECTOR
 #include "winrt/base.h"
 #endif
@@ -1250,9 +1251,39 @@ bool CTrafficMonitorApp::UpdateOpenHardwareMonitorEnableState()
         }
         AfxMessageBox(error_info, MB_ICONERROR | MB_OK);
     }
+    else
+    {
+        CheckPawnIo();
+    }
     return all_success;
 #else
     return true;
+#endif
+}
+
+void CTrafficMonitorApp::CheckPawnIo()
+{
+#ifndef WITHOUT_TEMPERATURE
+    //只有 CPU / 主板监控依赖 PawnIO 的 MSR / EC 读取
+    if (!m_general_data.IsHardwareEnable(HI_CPU) && !m_general_data.IsHardwareEnable(HI_MBD))
+        return;
+    if (m_pawnio_prompt_shown.exchange(true))
+        return;
+    if (PawnIoHelper::GetInstallState() == PawnIoHelper::InstallState::Installed)
+        return;
+
+    if (AfxMessageBox(CCommon::LoadText(IDS_PAWNIO_INSTALL_TIP), MB_YESNO | MB_ICONWARNING) != IDYES)
+        return;
+
+    int exit_code = PawnIoHelper::RunInstaller(m_module_dir);
+    if (exit_code < 0)
+        AfxMessageBox(CCommon::LoadText(IDS_PAWNIO_SETUP_NOT_FOUND), MB_OK | MB_ICONINFORMATION);
+    else if (exit_code == 0)
+        AfxMessageBox(CCommon::LoadText(IDS_PAWNIO_INSTALL_SUCCEED), MB_OK | MB_ICONINFORMATION);
+    else if (exit_code == 3010)
+        AfxMessageBox(CCommon::LoadText(IDS_PAWNIO_INSTALL_NEED_REBOOT), MB_OK | MB_ICONINFORMATION);
+    else
+        AfxMessageBox(CCommon::LoadTextFormat(IDS_PAWNIO_INSTALL_FAILED, { exit_code }), MB_OK | MB_ICONERROR);
 #endif
 }
 

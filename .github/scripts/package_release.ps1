@@ -23,6 +23,15 @@ $outDir = Join-Path $root $OutDir
 $fullBin = Join-Path $root 'Bin\x64\Release'
 $liteBin = Join-Path $root 'Bin\x64\Release (lite)'
 
+# PawnIO 安装器（仅完整版 zip 附带；GPL-2.0，见根目录 LICENSE_PAWNIO / PAWNIO_NOTICE.txt）。
+# 不把 exe 签进 git：优先用 Bin\tools\PawnIO_setup.exe（Bin/ 已被 .gitignore 忽略），
+# 没有或校验失败时按固定 URL 下载并校验大小与 SHA256。
+$pawnIoVersion = '2.2.0'
+$pawnIoUrl = "https://github.com/namazso/PawnIO.Setup/releases/download/$pawnIoVersion/PawnIO_setup.exe"
+$pawnIoSize = 3410960
+$pawnIoSha256 = '1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032'
+$pawnIoCache = Join-Path $root 'Bin\tools\PawnIO_setup.exe'
+
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 # 按 ZIP 规范以正斜杠写入条目名（Compress-Archive / CreateFromDirectory 在 Windows 上会写成反斜杠）。
@@ -60,6 +69,38 @@ function New-ZipArchive {
     }
 }
 
+function Test-PawnIoSetup {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) { return $false }
+    if ((Get-Item $Path).Length -ne $pawnIoSize) { return $false }
+    return (Get-FileHash $Path -Algorithm SHA256).Hash -eq $pawnIoSha256
+}
+
+# 返回可用的 PawnIO 安装器路径；本地缓存无效且下载失败时返回 $null（调用方给出警告并继续打包）。
+function Get-PawnIoSetupPath {
+    if (Test-PawnIoSetup $pawnIoCache) {
+        Write-Host "[package] 使用本地 PawnIO 安装器 $pawnIoCache（SHA256 校验通过）"
+        return $pawnIoCache
+    }
+
+    New-Item -ItemType Directory -Force -Path (Split-Path $pawnIoCache) | Out-Null
+    try {
+        Write-Host "[package] 下载 PawnIO $pawnIoVersion 安装器：$pawnIoUrl"
+        Invoke-WebRequest -Uri $pawnIoUrl -OutFile $pawnIoCache -UseBasicParsing
+        if (Test-PawnIoSetup $pawnIoCache) {
+            Write-Host "[package] PawnIO 安装器下载完成，SHA256 校验通过"
+            return $pawnIoCache
+        }
+        Write-Warning "下载的 PawnIO_setup.exe 大小或 SHA256 与预期不符，已删除：$pawnIoCache"
+        Remove-Item -Force $pawnIoCache -ErrorAction SilentlyContinue
+    }
+    catch {
+        if (Test-Path $pawnIoCache) { Remove-Item -Force $pawnIoCache -ErrorAction SilentlyContinue }
+        Write-Warning "下载 PawnIO 安装器失败：$($_.Exception.Message)"
+    }
+    return $null
+}
+
 function New-ReleasePackage {
     param(
         [Parameter(Mandatory = $true)][string]$Name,
@@ -79,10 +120,23 @@ function New-ReleasePackage {
     # 主程序与（完整版的）硬件监控相关 DLL
     Copy-Item $exe $stage
     if ($WithHardwareMonitor) {
-        foreach ($dll in @('OpenHardwareMonitorApi.dll', 'LibreHardwareMonitorLib.dll')) {
-            $source = Join-Path $BinDir $dll
-            if (-not (Test-Path $source)) { throw "找不到 $source" }
-            Copy-Item $source $stage
+        # 硬件监控的托管依赖（0.9.6 起有 9 个 DLL）由引用闭包自动复制到 BinDir（见 AGENTS.md 4.3），
+        # 这里按 *.dll 整体收集，避免以后依赖变化时漏带。
+        $dlls = @(Get-ChildItem -Path $BinDir -Filter '*.dll' -File)
+        if (-not (Test-Path (Join-Path $BinDir 'OpenHardwareMonitorApi.dll')) -or $dlls.Count -eq 0) {
+            throw "找不到 $BinDir 下的硬件监控 DLL，请先编译完整版"
+        }
+        $dlls | Copy-Item -Destination $stage
+
+        # PawnIO 安装器与 GPL-2.0 许可证（聚合分发，见 AGENTS.md 4.4）。Lite 版不带。
+        $pawnIoSetup = Get-PawnIoSetupPath
+        if ($null -ne $pawnIoSetup) {
+            Copy-Item $pawnIoSetup $stage
+            Copy-Item (Join-Path $root 'LICENSE_PAWNIO') $stage
+            Copy-Item (Join-Path $root 'PAWNIO_NOTICE.txt') $stage
+        }
+        else {
+            Write-Warning ("完整版 zip 将缺少 PawnIO_setup.exe / LICENSE_PAWNIO！请手动下载 {0}（{1} 字节，SHA256 {2}）到 {3} 后重新打包；否则没装 PawnIO 的用户无法一键安装。" -f $pawnIoUrl, $pawnIoSize, $pawnIoSha256, $pawnIoCache)
         }
     }
 

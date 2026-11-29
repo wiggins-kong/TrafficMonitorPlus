@@ -4,7 +4,7 @@ TrafficMonitorPlus 是 [mackid1993/TrafficMonitor](https://github.com/mackid1993
 
 ## 当前版本
 
-**V1.86.4** —— 基于上游 1.86 与 mackid1993 的 `feature/reserve-taskbar-space` 分支。
+**V1.86.5** —— 基于上游 1.86 与 mackid1993 的 `feature/reserve-taskbar-space` 分支。
 
 本 README 只做项目总览，不按版本记录细节。完整版本历史和 Release note 见 [changelog.md](changelog.md)。
 
@@ -45,13 +45,15 @@ TrafficMonitorPlus 是 [mackid1993/TrafficMonitor](https://github.com/mackid1993
 
 见 [Releases](https://github.com/wiggins-kong/TrafficMonitorPlus/releases)。当前发行版提供：
 
-- `TrafficMonitorPlus_V1.86.4_x64.zip`：完整版，包含硬件监控；
-- `TrafficMonitorPlus_V1.86.4_x64_Lite.zip`：Lite 版，不含硬件监控相关 DLL。
+- `TrafficMonitorPlus_V1.86.5_x64.zip`：完整版，包含硬件监控；
+- `TrafficMonitorPlus_V1.86.5_x64_Lite.zip`：Lite 版，不含硬件监控相关 DLL 与 PawnIO 安装器。
 
 ## 使用硬件监控时的注意事项
 
-- 程序目录下必须有 `LibreHardwareMonitorLib.dll`。本仓库的发行包提供的是 **0.9.4**，与源码引用的版本一致，开箱即用。
-- 如果你自行把该 DLL 换成 **0.9.5 或更高版本**（0.9.5 起硬盘实现基于 CrystalDiskInfo），必须同时放入新增依赖：`DiskInfoToolkit.dll`（1.1.2）与 `BlackSharp.Core.dll`（1.0.7），否则硬盘监控会启用失败。
+- 程序目录下必须有 `LibreHardwareMonitorLib.dll`。本仓库的发行包提供的是 **0.9.6**（net472 版）以及它需要的全部托管依赖，开箱即用。
+- 如果自行替换 `LibreHardwareMonitorLib.dll`，必须同时保留同版本的依赖 DLL：`DiskInfoToolkit.dll`、`BlackSharp.Core.dll`、`RAMSPDToolkit-NDD.dll`、`HidSharp.dll`、`System.Memory.dll`、`System.Buffers.dll`、`System.Numerics.Vectors.dll`、`System.Runtime.CompilerServices.Unsafe.dll`，缺任何一个都会导致对应硬件监控项启用失败。
+- **0.9.6 起，CPU 温度、主板、内存等需要内核驱动读取的项目依赖 [PawnIO](https://pawnio.eu/) 2.x 驱动**。完整版发行包已附带官方安装程序：启用 CPU 或主板监控时，若检测到 PawnIO 未安装或版本低于 2.0.0，程序会弹窗询问并一键安装（安装完请按提示重启 TrafficMonitor，个别情况需要重启电脑）。Lite 版、或只拷贝了主程序而没有 `PawnIO_setup.exe` 时，请到 pawnio.eu 手动安装。没装驱动时程序不会报错或崩溃（只会提示一次安装），但这些项目会显示 `--`；显卡温度、硬盘温度、占用率等不受影响。
+- 新版不再使用 WinRing0：不会在程序目录释放 `TrafficMonitor.sys`，也不会注册 `R0TrafficMonitor` 服务。旧版本残留的同名服务和 `TrafficMonitor.sys` 可以手动清理。
 - 硬件监控需要管理员权限（程序清单已要求）。
 - 部分硬件取不到数据时，对应项目显示 `--`。例如某些 Intel 核显无法通过 LibreHardwareMonitor 读取温度，属于库或硬件限制。
 

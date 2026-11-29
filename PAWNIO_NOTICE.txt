@@ -1,0 +1,23 @@
+PawnIO kernel driver installer / PawnIO 内核驱动安装程序
+==========================================================
+
+This folder of the full edition of TrafficMonitorPlus includes the PawnIO
+installer, because LibreHardwareMonitor (also included) needs the PawnIO 2.x
+kernel driver to read CPU, motherboard and memory sensors.
+
+Installer / 安装程序: PawnIO_setup.exe, version 2.2.0
+  Official unmodified release / 官方未修改的发行文件:
+  https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0
+  SHA256: 1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032
+
+PawnIO source code / 源码:
+  https://github.com/namazso/PawnIO
+
+License / 许可证: GNU General Public License version 2 (see LICENSE_PAWNIO).
+PawnIO is a separate program distributed alongside TrafficMonitorPlus (mere
+aggregation); TrafficMonitorPlus itself is not covered by the GPL.
+PawnIO 是与 TrafficMonitorPlus 一起分发的独立程序（聚合分发），
+TrafficMonitorPlus 本身不受 GPL 约束。
+
+Manual installation / 手动安装: run "PawnIO_setup.exe -install" as administrator,
+or download it from https://pawnio.eu/ .
